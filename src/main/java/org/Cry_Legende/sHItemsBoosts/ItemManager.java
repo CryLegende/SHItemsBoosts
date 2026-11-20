@@ -280,7 +280,6 @@ public class ItemManager {
     public void burstSpawnInitialItems() {
         boolean burstEnabled = plugin.getConfig().getBoolean("settings.startup-burst", true);
         if (!burstEnabled) return;
-        plugin.getLogger().info("Lancement du 'burst spawn' initial...");
         new BukkitRunnable() {
             @Override
             public void run() {
@@ -299,7 +298,6 @@ public class ItemManager {
 
     public void cleanupOrphanedItems() {
         int cleanedCount = 0;
-        plugin.getLogger().info("Recherche d'items orphelins (anti-crash)...");
         for (World world : Bukkit.getWorlds()) {
             for (Item item : world.getEntitiesByClass(Item.class)) {
                 ItemMeta meta = item.getItemStack().getItemMeta();

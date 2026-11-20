@@ -51,7 +51,6 @@ public final class SHItemsBoosts extends JavaPlugin {
 
         getServer().getPluginManager().registerEvents(new ChunkListener(this, this.itemManager), this);
 
-        getLogger().info("SHItemsBoosts a été activé avec succès !");
     }
 
     @Override
@@ -61,7 +60,6 @@ public final class SHItemsBoosts extends JavaPlugin {
             itemManager.cleanup();
         }
 
-        getLogger().info("SHItemsBoosts a été désactivé.");
     }
 
     /**
