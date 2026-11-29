@@ -203,12 +203,12 @@ public class ItemManager {
                 String pickupMessage = plugin.getConfig().getString(path + "pickup-message", "");
                 String rawPickupSound = plugin.getConfig().getString(path + "pickup-sound", "ENTITY_EXPERIENCE_ORB_PICKUP");
                 Sound pickupSound = sound(rawPickupSound);
-                if (pickupSound == null) {
+                if (pickupSound == null && !silence(rawPickupSound)) {
                     // Même issue qu'avant (Sound.valueOf levait l'exception) : le boost est ignoré
                     throw new IllegalArgumentException("Son de ramassage invalide : " + rawPickupSound);
                 }
-                float pickupVolume = (float) plugin.getConfig().getDouble(path + "pickup-sound-volume", 1.0);
-                float pickupPitch = (float) plugin.getConfig().getDouble(path + "pickup-sound-pitch", 1.0);
+                float pickupVolume = (float) plugin.getConfig().getDouble(path + "pickup-sound-volume", 0.35);
+                float pickupPitch = (float) plugin.getConfig().getDouble(path + "pickup-sound-pitch", 1.2);
                 if (effectType == null) {
                     plugin.getLogger().warning("Type d'effet invalide pour le boost '" + key + "'. Ce boost sera ignoré.");
                     continue;
@@ -228,12 +228,17 @@ public class ItemManager {
         playSpawnSound = plugin.getConfig().getBoolean("sound.play-sound-on-spawn", true);
         String rawSpawnSound = plugin.getConfig().getString("sound.spawn-sound", "ENTITY_EXPERIENCE_ORB_PICKUP");
         spawnSound = sound(rawSpawnSound);
-        if (playSpawnSound && spawnSound == null) {
+        if (playSpawnSound && spawnSound == null && !silence(rawSpawnSound)) {
             plugin.getLogger().warning("Son d'apparition invalide dans config.yml: " + rawSpawnSound);
         }
         spawnSoundVolume = (float) plugin.getConfig().getDouble("sound.spawn-sound-volume", 0.5);
         spawnSoundPitch = (float) plugin.getConfig().getDouble("sound.spawn-sound-pitch", 1.5);
         spawnSoundRadiusSquared = Math.pow(plugin.getConfig().getDouble("sound.spawn-sound-radius", 25), 2);
+    }
+
+    /** Son vide ou "none" : pas de son voulu, ce n'est pas une erreur. */
+    static boolean silence(String raw) {
+        return raw == null || raw.isBlank() || raw.trim().equalsIgnoreCase("none");
     }
 
     /** Son lu en config : ancien nom (ENTITY_PLAYER_LEVELUP) ou clé (minecraft:entity.player.levelup). */
@@ -339,10 +344,12 @@ public class ItemManager {
 
     private void applyBoost(Player player, BoostType boost) {
         player.addPotionEffect(new PotionEffect(boost.getEffectType(), boost.getDurationSeconds() * 20, boost.getAmplifier(), false, true));
-        try {
-            player.playSound(player.getLocation(), boost.getPickupSound(), boost.getPickupSoundVolume(), boost.getPickupSoundPitch());
-        } catch (IllegalArgumentException e) {
-            plugin.getLogger().warning("Son de ramassage invalide pour le boost '" + boost.getId() + "'.");
+        if (boost.getPickupSound() != null) {
+            try {
+                player.playSound(player.getLocation(), boost.getPickupSound(), boost.getPickupSoundVolume(), boost.getPickupSoundPitch());
+            } catch (IllegalArgumentException e) {
+                plugin.getLogger().warning("Son de ramassage invalide pour le boost '" + boost.getId() + "'.");
+            }
         }
         if (boost.getPickupMessage() != null && !boost.getPickupMessage().isEmpty()) {
             String displayName = ChatColor.stripColor(boost.getDisplayName());

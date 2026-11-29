@@ -65,8 +65,9 @@ boosts:
     amplifier: 1 # Niveau 2
     weight: 40 # Commun
     pickup-message: "&7&l« &a&lSH &8&l» &fBoost reçu: &b%boost_name% &7(&b%duration%s&7)"
-    pickup-sound: "ENTITY_PLAYER_LEVELUP"
-    pickup-sound-volume: 1.0
+    # Son joué au joueur qui active le boost
+    pickup-sound: "ENTITY_EXPERIENCE_ORB_PICKUP"
+    pickup-sound-volume: 0.35
     pickup-sound-pitch: 1.2
 
   resistance_boost:
@@ -78,9 +79,10 @@ boosts:
     amplifier: 1 # Niveau 2
     weight: 25 # Peu commun
     pickup-message: "&7&l« &a&lSH &8&l» &fBoost reçu: &7%boost_name% &7(&7%duration%s&7)"
-    pickup-sound: "BLOCK_ANVIL_USE"
-    pickup-sound-volume: 0.8
-    pickup-sound-pitch: 1.5
+    # Son joué au joueur qui active le boost
+    pickup-sound: "ENTITY_EXPERIENCE_ORB_PICKUP"
+    pickup-sound-volume: 0.35
+    pickup-sound-pitch: 1.2
 
   regeneration_boost:
     item-type: "GHAST_TEAR"
@@ -91,6 +93,7 @@ boosts:
     amplifier: 2 # Niveau 3
     weight: 15 # Rare
     pickup-message: "&7&l« &a&lSH &8&l» &fBoost reçu: &d%boost_name% &7(&d%duration%s&7)"
-    pickup-sound: "BLOCK_BEACON_POWER_SELECT"
-    pickup-sound-volume: 1.0
-    pickup-sound-pitch: 1.0
+    # Son joué au joueur qui active le boost
+    pickup-sound: "ENTITY_EXPERIENCE_ORB_PICKUP"
+    pickup-sound-volume: 0.35
+    pickup-sound-pitch: 1.2
