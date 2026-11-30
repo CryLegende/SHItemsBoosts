@@ -16,21 +16,23 @@
 
 Ajoute des boosts d'items dans une arène.
 
+Des items flottants apparaissent sur des points d'apparition posés par les admins (`locations.yml`) et donnent un effet de potion au joueur qui s'en approche. Les boosts, leurs poids et leurs sons se règlent dans `config.yml`.
+
 Utilisé sur : **Opale**.
 
 ## Commandes
 
-Commande `/shitemsboosts` (alias `/shib`). Chaque sous-commande a sa permission, `shitemsboosts.admin` les donne toutes.
+Commande `/shitemsboosts`. Chaque sous-commande a sa permission, `shitemsboosts.admin` les donne toutes.
 
-| Commande | Description | Permission |
-|---|---|---|
-| `/shitemsboosts add` | Ajoute un point d'apparition à votre position. | `shitemsboosts.admin.add` |
-| `/shitemsboosts remove <id>` | Supprime un point d'apparition. | `shitemsboosts.admin.remove` |
-| `/shitemsboosts list` | Liste les points (cliquable pour se téléporter ou supprimer). | `shitemsboosts.admin.list` |
-| `/shitemsboosts tp <id>` | Vous téléporte à un point. | `shitemsboosts.admin.tp` |
-| `/shitemsboosts forcecleanup [monde]` | Supprime les anciens items orphelins d'un monde. | `shitemsboosts.admin.forcecleanup` |
-| `/shitemsboosts inspect` | Affiche les infos de l'item le plus proche. | `shitemsboosts.admin.inspect` |
-| `/shitemsboosts reload` | Recharge `config.yml` et `messages.yml`, retire puis repose les boosts. | `shitemsboosts.admin.reload` |
+| Commande | Alias | Description | Permission |
+|---|---|---|---|
+| `/shitemsboosts add` | `/shib add` | Ajoute un point d'apparition à votre position. | `shitemsboosts.admin.add` |
+| `/shitemsboosts remove <id>` | `/shib remove <id>` | Supprime un point d'apparition. | `shitemsboosts.admin.remove` |
+| `/shitemsboosts list` | `/shib list` | Liste les points (cliquable pour se téléporter ou supprimer). | `shitemsboosts.admin.list` |
+| `/shitemsboosts tp <id>` | `/shib tp <id>` | Vous téléporte à un point. | `shitemsboosts.admin.tp` |
+| `/shitemsboosts forcecleanup [monde]` | `/shib forcecleanup [monde]` | Supprime les anciens items orphelins d'un monde. | `shitemsboosts.admin.forcecleanup` |
+| `/shitemsboosts inspect` | `/shib inspect` | Affiche les infos de l'item le plus proche. | `shitemsboosts.admin.inspect` |
+| `/shitemsboosts reload` | `/shib reload` | Recharge `config.yml` et `messages.yml`, retire puis repose les boosts. | `shitemsboosts.admin.reload` |
 
 `list`, `remove`, `reload` et `forcecleanup <monde>` marchent aussi depuis la console. `locations.yml` n'est pas relu par `reload` : il est réécrit à chaque ajout ou retrait.
 
@@ -53,8 +55,9 @@ Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'
 
 <pre>
 plugins/SHItemsBoosts/
-├── <a href="src/main/resources/config.yml">config.yml</a>
-└── <a href="src/main/resources/messages.yml">messages.yml</a>
+├── <a href="src/main/resources/config.yml">config.yml</a>      boosts, poids, sons, limites
+├── <a href="src/main/resources/messages.yml">messages.yml</a>    messages du chat
+└── locations.yml     points d'apparition (créé par le plugin)
 </pre>
 
 ## Compilation
