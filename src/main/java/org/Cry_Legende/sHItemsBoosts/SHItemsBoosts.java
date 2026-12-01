@@ -7,7 +7,6 @@ import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -18,14 +17,15 @@ public final class SHItemsBoosts extends JavaPlugin {
     private static SHItemsBoosts instance;
     private LocationManager locationManager;
     private ItemManager itemManager;
+    private volatile YamlConfiguration config;
     private volatile YamlConfiguration messages;
 
     @Override
     public void onEnable() {
         instance = this;
 
-        // Sauvegarde et chargement de la configuration
-        saveDefaultConfig();
+        // Chargement de la configuration : les options nouvelles du jar sont ajoutées aux fichiers du serveur
+        loadConfigAtStartup();
         loadMessagesAtStartup();
 
         // Initialisation des gestionnaires
@@ -68,22 +68,22 @@ public final class SHItemsBoosts extends JavaPlugin {
      * locations.yml (les points d'apparition) n'est pas relu : la mémoire fait foi, chaque ajout ou retrait l'écrit.
      */
     public String[] reloadPlugin() {
-        File configFile = new File(getDataFolder(), "config.yml");
+        YamlConfiguration newConfig;
         try {
-            new YamlConfiguration().load(configFile);
+            newConfig = readConfig();
         } catch (IOException | InvalidConfigurationException e) {
-            return new String[]{configFile.getName(), firstLine(e)};
+            return new String[]{"config.yml", firstLine(e).replaceFirst("^config\.yml : ", "")};
         }
         YamlConfiguration newMessages;
         try {
             newMessages = readMessages();
         } catch (IOException | InvalidConfigurationException e) {
-            return new String[]{"messages.yml", firstLine(e)};
+            return new String[]{"messages.yml", firstLine(e).replaceFirst("^messages\.yml : ", "")};
         }
 
         // Retire les boosts posés, applique la nouvelle configuration puis repose les boosts
         itemManager.cleanup();
-        reloadConfig();
+        config = newConfig;
         messages = newMessages;
         itemManager.loadBoostTypes();
         itemManager.startTasks();
@@ -92,38 +92,54 @@ public final class SHItemsBoosts extends JavaPlugin {
         return null;
     }
 
+    // ------------------------------------------------------------------ config
+
+    /** config.yml du serveur, complété par les options nouvelles du jar ; « boosts » ne reçoit jamais les exemples du jar. */
+    private YamlConfiguration readConfig() throws IOException, InvalidConfigurationException {
+        return FichierConfig.charger(this, "config.yml", "boosts");
+    }
+
+    private void loadConfigAtStartup() {
+        try {
+            config = readConfig();
+        } catch (IOException | InvalidConfigurationException e) {
+            // Fichier laissé tel quel : réglages du jar, aucun boost tant qu'il n'est pas corrigé
+            getLogger().warning("config.yml illisible, réglages par défaut et aucun boost : " + firstLine(e));
+            config = new YamlConfiguration();
+            config.setDefaults(jarFile("config.yml"));
+        }
+    }
+
+    /** Configuration en cours (config.yml). */
+    public YamlConfiguration config() {
+        return config;
+    }
+
     // ------------------------------------------------------------------ messages
 
     private void loadMessagesAtStartup() {
-        File file = new File(getDataFolder(), "messages.yml");
-        if (!file.exists()) {
-            saveResource("messages.yml", false);
-        }
         try {
             messages = readMessages();
         } catch (IOException | InvalidConfigurationException e) {
             getLogger().warning("messages.yml illisible, textes par défaut utilisés : " + firstLine(e));
-            messages = defaultMessages();
+            messages = jarFile("messages.yml");
         }
     }
 
-    private YamlConfiguration defaultMessages() {
-        try (InputStream in = getResource("messages.yml")) {
+    private YamlConfiguration jarFile(String name) {
+        try (InputStream in = getResource(name)) {
             if (in != null) {
                 return YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
             }
         } catch (IOException e) {
-            getLogger().warning("messages.yml du jar illisible : " + e.getMessage());
+            getLogger().warning(name + " du jar illisible : " + e.getMessage());
         }
         return new YamlConfiguration();
     }
 
-    /** messages.yml du serveur ; les clés absentes retombent sur le texte du jar. */
+    /** messages.yml du serveur, complété par les textes nouveaux du jar ; les clés absentes retombent sur le texte du jar. */
     private YamlConfiguration readMessages() throws IOException, InvalidConfigurationException {
-        YamlConfiguration yaml = new YamlConfiguration();
-        yaml.load(new File(getDataFolder(), "messages.yml"));
-        yaml.setDefaults(defaultMessages());
-        return yaml;
+        return FichierConfig.charger(this, "messages.yml");
     }
 
     private static String firstLine(Exception e) {

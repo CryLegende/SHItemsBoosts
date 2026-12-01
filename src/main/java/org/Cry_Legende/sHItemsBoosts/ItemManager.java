@@ -185,7 +185,7 @@ public class ItemManager {
     public void loadBoostTypes() {
         boostTypes.clear();
         loadSettings();
-        ConfigurationSection boostSection = plugin.getConfig().getConfigurationSection("boosts");
+        ConfigurationSection boostSection = plugin.config().getConfigurationSection("boosts");
         if (boostSection == null) {
             plugin.getLogger().warning("La section 'boosts' est manquante dans config.yml !");
             return;
@@ -193,22 +193,26 @@ public class ItemManager {
         for (String key : boostSection.getKeys(false)) {
             try {
                 String path = "boosts." + key + ".";
-                Material itemType = Material.valueOf(plugin.getConfig().getString(path + "item-type", "STONE").toUpperCase());
-                String displayName = ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString(path + "display-name", "Boost"));
-                boolean enchanted = plugin.getConfig().getBoolean(path + "enchanted");
-                PotionEffectType effectType = effect(plugin.getConfig().getString(path + "effect-type", "SPEED"));
-                int duration = plugin.getConfig().getInt(path + "duration-seconds", 10);
-                int amplifier = plugin.getConfig().getInt(path + "amplifier", 0);
-                int weight = plugin.getConfig().getInt(path + "weight", 10);
-                String pickupMessage = plugin.getConfig().getString(path + "pickup-message", "");
-                String rawPickupSound = plugin.getConfig().getString(path + "pickup-sound", "ENTITY_EXPERIENCE_ORB_PICKUP");
-                Sound pickupSound = sound(rawPickupSound);
-                if (pickupSound == null && !silence(rawPickupSound)) {
-                    // Même issue qu'avant (Sound.valueOf levait l'exception) : le boost est ignoré
-                    throw new IllegalArgumentException("Son de ramassage invalide : " + rawPickupSound);
+                Material itemType = NomsJeu.materiau(plugin.config().getString(path + "item-type", "STONE"),
+                    plugin.getLogger(), "config.yml " + path + "item-type");
+                if (itemType == null) {
+                    plugin.getLogger().warning("Le boost '" + key + "' sera ignoré.");
+                    continue;
                 }
-                float pickupVolume = (float) plugin.getConfig().getDouble(path + "pickup-sound-volume", 0.35);
-                float pickupPitch = (float) plugin.getConfig().getDouble(path + "pickup-sound-pitch", 1.2);
+                String displayName = ChatColor.translateAlternateColorCodes('&', plugin.config().getString(path + "display-name", "Boost"));
+                boolean enchanted = plugin.config().getBoolean(path + "enchanted");
+                PotionEffectType effectType = NomsJeu.effet(plugin.config().getString(path + "effect-type", "SPEED"),
+                    plugin.getLogger(), "config.yml " + path + "effect-type");
+                int duration = plugin.config().getInt(path + "duration-seconds", 10);
+                int amplifier = plugin.config().getInt(path + "amplifier", 0);
+                int weight = plugin.config().getInt(path + "weight", 10);
+                String pickupMessage = plugin.config().getString(path + "pickup-message", "");
+                String rawPickupSound = plugin.config().getString(path + "pickup-sound", "ENTITY_EXPERIENCE_ORB_PICKUP");
+                // Son inconnu : signalé ici, le boost reste mais sans son
+                Sound pickupSound = silence(rawPickupSound) ? null
+                    : NomsJeu.son(rawPickupSound, plugin.getLogger(), "config.yml " + path + "pickup-sound");
+                float pickupVolume = (float) plugin.config().getDouble(path + "pickup-sound-volume", 0.35);
+                float pickupPitch = (float) plugin.config().getDouble(path + "pickup-sound-pitch", 1.2);
                 if (effectType == null) {
                     plugin.getLogger().warning("Type d'effet invalide pour le boost '" + key + "'. Ce boost sera ignoré.");
                     continue;
@@ -222,18 +226,16 @@ public class ItemManager {
     }
 
     private void loadSettings() {
-        maxItems = plugin.getConfig().getInt("settings.max-concurrent-items", 20);
-        yOffset = plugin.getConfig().getDouble("settings.spawn-height-offset", 1.0);
-        pickupRadiusSquared = Math.pow(plugin.getConfig().getDouble("settings.pickup-radius", 1.5), 2);
-        playSpawnSound = plugin.getConfig().getBoolean("sound.play-sound-on-spawn", true);
-        String rawSpawnSound = plugin.getConfig().getString("sound.spawn-sound", "ENTITY_EXPERIENCE_ORB_PICKUP");
-        spawnSound = sound(rawSpawnSound);
-        if (playSpawnSound && spawnSound == null && !silence(rawSpawnSound)) {
-            plugin.getLogger().warning("Son d'apparition invalide dans config.yml: " + rawSpawnSound);
-        }
-        spawnSoundVolume = (float) plugin.getConfig().getDouble("sound.spawn-sound-volume", 0.5);
-        spawnSoundPitch = (float) plugin.getConfig().getDouble("sound.spawn-sound-pitch", 1.5);
-        spawnSoundRadiusSquared = Math.pow(plugin.getConfig().getDouble("sound.spawn-sound-radius", 25), 2);
+        maxItems = plugin.config().getInt("settings.max-concurrent-items", 20);
+        yOffset = plugin.config().getDouble("settings.spawn-height-offset", 1.0);
+        pickupRadiusSquared = Math.pow(plugin.config().getDouble("settings.pickup-radius", 1.5), 2);
+        playSpawnSound = plugin.config().getBoolean("sound.play-sound-on-spawn", true);
+        String rawSpawnSound = plugin.config().getString("sound.spawn-sound", "ENTITY_EXPERIENCE_ORB_PICKUP");
+        spawnSound = !playSpawnSound || silence(rawSpawnSound) ? null
+            : NomsJeu.son(rawSpawnSound, plugin.getLogger(), "config.yml sound.spawn-sound");
+        spawnSoundVolume = (float) plugin.config().getDouble("sound.spawn-sound-volume", 0.5);
+        spawnSoundPitch = (float) plugin.config().getDouble("sound.spawn-sound-pitch", 1.5);
+        spawnSoundRadiusSquared = Math.pow(plugin.config().getDouble("sound.spawn-sound-radius", 25), 2);
     }
 
     /** Son vide ou "none" : pas de son voulu, ce n'est pas une erreur. */
@@ -241,39 +243,17 @@ public class ItemManager {
         return raw == null || raw.isBlank() || raw.trim().equalsIgnoreCase("none");
     }
 
-    /** Son lu en config : ancien nom (ENTITY_PLAYER_LEVELUP) ou clé (minecraft:entity.player.levelup). */
-    static Sound sound(String raw) {
-        if (raw == null || raw.isBlank()) return null;
-        String s = raw.trim();
-        if (s.indexOf(':') >= 0 || s.indexOf('.') >= 0) {
-            NamespacedKey key = NamespacedKey.fromString(s.toLowerCase(Locale.ROOT));
-            return key == null ? null : Registry.SOUND_EVENT.get(key);
-        }
-        try {
-            return (Sound) Sound.class.getField(s.toUpperCase(Locale.ROOT)).get(null);
-        } catch (ReflectiveOperationException | ClassCastException e) {
-            return null;
-        }
-    }
-
-    /** Effet lu en config : nom (SPEED) ou clé (minecraft:speed), comme l'ancien PotionEffectType.getByName. */
-    static PotionEffectType effect(String raw) {
-        if (raw == null || raw.isBlank()) return null;
-        NamespacedKey key = NamespacedKey.fromString(raw.trim().toLowerCase(Locale.ROOT));
-        return key == null ? null : Registry.MOB_EFFECT.get(key);
-    }
-
     public void startTasks() {
         if (spawnerTask != null) spawnerTask.cancel();
         if (pickupTask != null) pickupTask.cancel();
-        long spawnInterval = plugin.getConfig().getLong("settings.spawn-check-interval-seconds", 5) * 20;
+        long spawnInterval = plugin.config().getLong("settings.spawn-check-interval-seconds", 5) * 20;
         spawnerTask = new BukkitRunnable() {
             @Override
             public void run() {
                 spawnSingleItem();
             }
         }.runTaskTimer(plugin, 100L, spawnInterval);
-        long pickupInterval = plugin.getConfig().getLong("settings.pickup-check-interval-ticks", 10);
+        long pickupInterval = plugin.config().getLong("settings.pickup-check-interval-ticks", 10);
         pickupTask = new BukkitRunnable() {
             @Override
             public void run() {
@@ -283,7 +263,7 @@ public class ItemManager {
     }
 
     public void burstSpawnInitialItems() {
-        boolean burstEnabled = plugin.getConfig().getBoolean("settings.startup-burst", true);
+        boolean burstEnabled = plugin.config().getBoolean("settings.startup-burst", true);
         if (!burstEnabled) return;
         new BukkitRunnable() {
             @Override
