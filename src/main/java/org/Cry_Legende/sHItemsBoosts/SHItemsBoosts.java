@@ -72,13 +72,13 @@ public final class SHItemsBoosts extends JavaPlugin {
         try {
             newConfig = readConfig();
         } catch (IOException | InvalidConfigurationException e) {
-            return new String[]{"config.yml", firstLine(e).replaceFirst("^config\.yml : ", "")};
+            return new String[]{"config.yml", firstLine(e).replaceFirst("^config\\.yml : ", "")};
         }
         YamlConfiguration newMessages;
         try {
             newMessages = readMessages();
         } catch (IOException | InvalidConfigurationException e) {
-            return new String[]{"messages.yml", firstLine(e).replaceFirst("^messages\.yml : ", "")};
+            return new String[]{"messages.yml", firstLine(e).replaceFirst("^messages\\.yml : ", "")};
         }
 
         // Retire les boosts posés, applique la nouvelle configuration puis repose les boosts
