@@ -1,7 +1,7 @@
 name: SHItemsBoosts
 version: '${project.version}'
 main: org.Cry_Legende.sHItemsBoosts.SHItemsBoosts
-api-version: '1.20'
+api-version: '1.21'
 author: Cry_Legende
 description: Ajoute des boosts d'items dans une arène.
 
