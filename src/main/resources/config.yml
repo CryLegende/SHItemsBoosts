@@ -55,6 +55,16 @@ sound:
 # --- Définition des boosts ---
 # Plus le poids est élevé, plus le boost est commun.
 # Exemple : un boost avec un poids de 50 a 5 fois plus de chance d'apparaître qu'un boost avec un poids de 10.
+# Le nom du boost, en petit, au-dessus de l'objet (dans la couleur de « display-name »).
+label:
+  enabled: true
+  # Taille du texte : 1 = celle d'un hologramme ordinaire
+  scale: 0.5
+  # Hauteur au-dessus de l'objet, en blocs
+  height: 0.55
+  # Distance à laquelle un joueur le voit, en blocs
+  distance: 12
+
 boosts:
   speed_boost:
     item-type: "SUGAR"

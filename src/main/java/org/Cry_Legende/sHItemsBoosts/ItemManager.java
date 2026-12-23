@@ -44,10 +44,32 @@ public class ItemManager {
     private float spawnSoundVolume;
     private float spawnSoundPitch;
     private double spawnSoundRadiusSquared;
+    private boolean labelEnabled;
+    private float labelScale;
+    private double labelHeight;
+    private double labelDistanceSquared;
+    // Null sur un serveur dont les noms ont changé : les boosts restent, sans nom flottant
+    private final Pont pont;
 
     public ItemManager(SHItemsBoosts plugin) {
         this.plugin = plugin;
         this.boostItemKey = new NamespacedKey(plugin, "shib_boost_item");
+        Pont found = null;
+        try {
+            found = Pont.creer();
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            plugin.getLogger().warning("Nom des boosts indisponible sur ce serveur : " + e);
+        }
+        this.pont = found;
+    }
+
+    /** Le jeu d'un joueur a oublié les noms qu'on lui montrait : ils lui seront renvoyés. */
+    void forget(UUID player) {
+        for (ActiveBoost boost : activeBoosts.values()) {
+            if (boost.label != null) {
+                boost.label.forget(player);
+            }
+        }
     }
 
     /**
@@ -107,7 +129,15 @@ public class ItemManager {
         droppedItem.setVelocity(new Vector(0, 0, 0));
 
         // On stocke le nouvel objet ActiveBoost dans notre map
-        activeBoosts.put(spawnLocation, new ActiveBoost(boostToSpawn, droppedItem.getUniqueId()));
+        Label label = null;
+        if (labelEnabled && pont != null) {
+            try {
+                label = new Label(pont, itemSpawnLocation.clone().add(0, labelHeight, 0), boostToSpawn.getDisplayName(), labelScale);
+            } catch (RuntimeException e) {
+                plugin.getLogger().log(Level.WARNING, "Nom du boost '" + boostToSpawn.getId() + "' non montré", e);
+            }
+        }
+        activeBoosts.put(spawnLocation, new ActiveBoost(boostToSpawn, droppedItem.getUniqueId(), label));
 
         if (playSpawnSound) {
             playSoundOnSpawn(itemSpawnLocation);
@@ -129,36 +159,37 @@ public class ItemManager {
             Entity entity = Bukkit.getEntity(activeBoost.getItemEntityId());
 
             // CAS 1 : L'entité n'existe plus (supprimée par une commande, etc.)
-            if (entity == null || !entity.isValid()) {
-                // L'item a disparu. On nettoie notre suivi.
-                iterator.remove();
-                continue;
-            }
-
-            // On s'assure que c'est bien un Item
-            if (!(entity instanceof Item item)) {
+            // CAS 2 (juste après) : ce n'est pas un Item
+            if (entity == null || !entity.isValid() || !(entity instanceof Item item)) {
+                activeBoost.hideLabel();
                 iterator.remove();
                 continue;
             }
             Location itemLocation = item.getLocation();
 
-            // CAS 2 : Le chunk est déchargé. L'entité est valide mais inaccessible.
+            // CAS 3 : Le chunk est déchargé. L'entité est valide mais inaccessible : on la garde pour plus tard.
             if (!itemLocation.isChunkLoaded()) {
-                // C'est la logique clé : on ne fait RIEN. On l'ignore pour ce tick.
-                // On ne le supprime PAS de la map, on le garde en mémoire pour plus tard.
+                activeBoost.hideLabel();
                 continue;
             }
 
-            // CAS 3 : Tout est normal, le chunk est chargé, l'item est là.
+            // CAS 4 : Tout est normal, le chunk est chargé, l'item est là.
+            boolean taken = false;
             for (Player player : item.getWorld().getPlayers()) {
-                if ((player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE) && player.getLocation().distanceSquared(itemLocation) <= pickupRadiusSquared) {
-                    applyBoost(player, activeBoost.getBoostType());
-
-                    item.remove(); // On supprime l'entité physique
-                    iterator.remove(); // On supprime le boost de notre map de suivi
-
-                    break;
+                double distance = player.getLocation().distanceSquared(itemLocation);
+                if (activeBoost.label != null) {
+                    activeBoost.label.update(player, distance <= labelDistanceSquared);
                 }
+                if (taken || distance > pickupRadiusSquared || player.isDead()
+                        || (player.getGameMode() != GameMode.SURVIVAL && player.getGameMode() != GameMode.ADVENTURE)) {
+                    continue;
+                }
+                taken = applyBoost(player, activeBoost);
+            }
+            if (taken) {
+                activeBoost.hideLabel();
+                item.remove(); // On supprime l'entité physique
+                iterator.remove(); // On supprime le boost de notre map de suivi
             }
         }
     }
@@ -169,6 +200,7 @@ public class ItemManager {
         if (pickupTask != null) pickupTask.cancel();
 
         for (ActiveBoost boost : activeBoosts.values()) {
+            boost.hideLabel();
             Entity entity = Bukkit.getEntity(boost.getItemEntityId());
             if (entity != null && entity.isValid()) {
                 entity.remove();
@@ -236,6 +268,10 @@ public class ItemManager {
         spawnSoundVolume = (float) plugin.config().getDouble("sound.spawn-sound-volume", 0.5);
         spawnSoundPitch = (float) plugin.config().getDouble("sound.spawn-sound-pitch", 1.5);
         spawnSoundRadiusSquared = Math.pow(plugin.config().getDouble("sound.spawn-sound-radius", 25), 2);
+        labelEnabled = plugin.config().getBoolean("label.enabled", true);
+        labelScale = (float) Math.max(0.1, plugin.config().getDouble("label.scale", 0.5));
+        labelHeight = plugin.config().getDouble("label.height", 0.55);
+        labelDistanceSquared = Math.pow(Math.max(1, plugin.config().getDouble("label.distance", 12)), 2);
     }
 
     /** Son vide ou "none" : pas de son voulu, ce n'est pas une erreur. */
@@ -322,7 +358,23 @@ public class ItemManager {
         }
     }
 
-    private void applyBoost(Player player, BoostType boost) {
+    /**
+     * Donne le boost. Faux quand le joueur a déjà mieux : le boost reste sur place, et on le lui dit une fois par boost.
+     */
+    private boolean applyBoost(Player player, ActiveBoost active) {
+        BoostType boost = active.getBoostType();
+        PotionEffect current = player.getPotionEffect(boost.getEffectType());
+        if (current != null && Rules.alreadyBetter(current.getAmplifier(), current.getDuration(),
+                boost.getAmplifier(), boost.getDurationSeconds() * 20)) {
+            if (active.told.add(player.getUniqueId())) {
+                String text = plugin.message("pickup.already-better",
+                    "%boost_name%", ChatColor.stripColor(boost.getDisplayName()));
+                if (!text.isEmpty()) {
+                    player.sendMessage(text);
+                }
+            }
+            return false;
+        }
         player.addPotionEffect(new PotionEffect(boost.getEffectType(), boost.getDurationSeconds() * 20, boost.getAmplifier(), false, true));
         if (boost.getPickupSound() != null) {
             try {
@@ -338,5 +390,6 @@ public class ItemManager {
                 .replace("%duration%", String.valueOf(boost.getDurationSeconds()));
             player.sendMessage(ChatColor.translateAlternateColorCodes('&', message));
         }
+        return true;
     }
 }

@@ -20,6 +20,12 @@ Des items flottants apparaissent sur des points d'apparition posés par les admi
 
 Utilisé sur : **Opale**.
 
+## Ce que voit le joueur
+
+- Le nom du boost flotte **en petit** au-dessus de l'objet, dans sa couleur, pour les joueurs à 12 blocs au plus (`label` de `config.yml`). Il n'existe pas dans le monde : deux paquets quand on approche, un quand on s'éloigne, rien entre les deux. Il disparaît avec l'objet.
+- Un boost que le joueur a déjà **en plus fort**, ou aussi fort pour au moins aussi longtemps, reste sur place pour un autre. Le joueur le lit une fois (`pickup.already-better` de `messages.yml`). Le même niveau avec moins de temps restant est pris : il rafraîchit la durée.
+
+
 ## Commandes
 
 Commande `/shitemsboosts`. Chaque sous-commande a sa permission, `shitemsboosts.admin` les donne toutes.

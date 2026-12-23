@@ -5,6 +5,9 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -46,6 +49,22 @@ public class ChunkListener implements Listener {
                 }
             }
         }
+    }
+
+    // Le jeu du joueur oublie les noms flottants quand il réapparaît, change de monde ou part
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent event) {
+        itemManager.forget(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler
+    public void onChangedWorld(PlayerChangedWorldEvent event) {
+        itemManager.forget(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        itemManager.forget(event.getPlayer().getUniqueId());
     }
 
     // Un monde chargé après le démarrage (PhantomWorlds) : les points qui l'attendaient deviennent utilisables.

@@ -49,3 +49,8 @@ inspect:
   footer: "&e-------------------------------------"
   "yes": "&aoui"
   "no": "&cnon"
+
+pickup:
+  # Au joueur qui marche sur un boost qu'il a déjà en plus fort, ou aussi fort et plus longtemps : le boost reste sur
+  # place. Dit une fois par boost. %boost_name% = son nom. Vide ("") : rien.
+  already-better: "&7&l« &6&lSH &8&l» &7Vous avez déjà mieux que &6%boost_name% &7: le boost reste là."
