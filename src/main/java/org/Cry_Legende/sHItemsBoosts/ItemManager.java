@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHItemsBoosts;
 
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.*;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.enchantments.Enchantment;

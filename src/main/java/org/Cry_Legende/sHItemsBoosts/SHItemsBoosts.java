@@ -1,6 +1,8 @@
 package org.Cry_Legende.sHItemsBoosts;
 
 import org.Cry_Legende.sHItemsBoosts.commands.SHIBCommand;
+import org.Cry_Legende.socle.FichierConfig;
+import org.Cry_Legende.socle.Socle;
 import org.bukkit.ChatColor;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -22,6 +24,7 @@ public final class SHItemsBoosts extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        Socle.demarrer(this);
         instance = this;
 
         // Chargement de la configuration : les options nouvelles du jar sont ajoutées aux fichiers du serveur
