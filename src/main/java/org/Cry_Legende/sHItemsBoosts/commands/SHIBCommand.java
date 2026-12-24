@@ -94,50 +94,38 @@ public class SHIBCommand implements CommandExecutor, TabCompleter {
         }
 
         Item item = closestItemOpt.get();
-        NamespacedKey boostItemKey = new NamespacedKey(plugin, "shib_boost_item");
-        boolean hasTag = item.getItemStack().getItemMeta() != null && item.getItemStack().getItemMeta().getPersistentDataContainer().has(boostItemKey, PersistentDataType.BYTE);
-
-        player.sendMessage(plugin.message("inspect.header"));
-        player.sendMessage(plugin.message("inspect.item", "%item%", String.valueOf(item.getItemStack().getType())));
-        player.sendMessage(plugin.message("inspect.pickup-delay", "%ticks%", String.valueOf(item.getPickupDelay())));
-        player.sendMessage(plugin.message("inspect.unlimited-lifetime", "%value%", plugin.message(item.isUnlimitedLifetime() ? "inspect.yes" : "inspect.no")));
-        player.sendMessage(plugin.message("inspect.tag", "%value%", plugin.message(hasTag ? "inspect.yes" : "inspect.no")));
-        player.sendMessage(plugin.message("inspect.footer"));
+        plugin.send(player, "inspect.header");
+        plugin.send(player, "inspect.item", "%item%", String.valueOf(item.getItemStack().getType()));
+        plugin.send(player, "inspect.pickup-delay", "%ticks%", String.valueOf(item.getPickupDelay()));
+        plugin.send(player, "inspect.unlimited-lifetime", "%value%", yesNo(item.isUnlimitedLifetime()));
+        plugin.send(player, "inspect.tag", "%value%", yesNo(plugin.getItemManager().isBoostItem(item)));
+        plugin.send(player, "inspect.footer");
     }
 
-    /** Supprime les anciens items orphelins (délai de ramassage énorme, sans le marqueur actuel) d'un monde. */
+    private String yesNo(boolean value) {
+        return plugin.text(value ? "inspect.yes" : "inspect.no");
+    }
+
+    /** Supprime d'un monde les objets flottants d'une ancienne version du plugin, près des points d'apparition. */
     private void handleForceCleanup(CommandSender sender, String[] args) {
         World worldToClean;
         if (args.length > 1) {
             worldToClean = Bukkit.getWorld(args[1]);
             if (worldToClean == null) {
-                sender.sendMessage(plugin.message("forcecleanup.world-unknown", "%world%", args[1]));
+                plugin.send(sender, "forcecleanup.world-unknown", "%world%", args[1]);
                 return;
             }
         } else if (sender instanceof Player player) {
             worldToClean = player.getWorld();
         } else {
-            sender.sendMessage(plugin.message("forcecleanup.world-required"));
+            plugin.send(sender, "forcecleanup.world-required");
             return;
         }
 
-        sender.sendMessage(plugin.message("forcecleanup.started", "%world%", worldToClean.getName()));
+        plugin.send(sender, "forcecleanup.started", "%world%", worldToClean.getName());
 
-        NamespacedKey boostItemKey = new NamespacedKey(plugin, "shib_boost_item");
-        int cleanedCount = 0;
-
-        for (Item item : worldToClean.getEntitiesByClass(Item.class)) {
-            // On vérifie si le délai est très grand, au lieu d'une valeur exacte.
-            if (item.getPickupDelay() > 30000) {
-                ItemMeta meta = item.getItemStack().getItemMeta();
-                if (meta == null || !meta.getPersistentDataContainer().has(boostItemKey, PersistentDataType.BYTE)) {
-                    item.remove();
-                    cleanedCount++;
-                }
-            }
-        }
-
-        sender.sendMessage(plugin.message("forcecleanup.done", "%count%", String.valueOf(cleanedCount), "%world%", worldToClean.getName()));
+        int cleanedCount = plugin.getItemManager().cleanupOldItems(worldToClean);
+        plugin.send(sender, "forcecleanup.done", "%count%", String.valueOf(cleanedCount), "%world%", worldToClean.getName());
     }
 
     private void handleAdd(CommandSender sender) {

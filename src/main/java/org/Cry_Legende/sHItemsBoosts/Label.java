@@ -1,6 +1,6 @@
 package org.Cry_Legende.sHItemsBoosts;
 
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -11,27 +11,27 @@ import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Le nom d'un boost, en petit, au-dessus de son objet. Un texte affiché qui n'existe pas dans le monde : il est envoyé
  * par paquets aux seuls joueurs proches, deux paquets quand ils approchent, un quand ils s'éloignent, rien entre les deux.
- * Fil principal seulement.
  */
 final class Label {
 
     private final Pont pont;
     private final World world;
     private final Object spawn, data, remove;
-    private final Map<UUID, Player> viewers = new HashMap<>();
+    // Vidée aussi depuis le fil du monde que le joueur quitte
+    private final Map<UUID, Player> viewers = new ConcurrentHashMap<>();
 
-    Label(Pont pont, Location at, String text, float scale) {
+    Label(Pont pont, Location at, Component text, float scale) {
         this.pont = pont;
         this.world = at.getWorld();
         TextDisplay display = world.createEntity(at, TextDisplay.class);
-        display.text(LegacyComponentSerializer.legacySection().deserialize(text));
+        display.text(text);
         display.setBillboard(Display.Billboard.VERTICAL);
         display.setDefaultBackground(false);
         display.setBackgroundColor(Color.fromARGB(0));

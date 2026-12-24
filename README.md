@@ -24,7 +24,7 @@ Utilisé sur : **Opale**.
 
 - Le nom du boost flotte **en petit** au-dessus de l'objet, dans sa couleur, pour les joueurs à 12 blocs au plus (`label` de `config.yml`). Il n'existe pas dans le monde : deux paquets quand on approche, un quand on s'éloigne, rien entre les deux. Il disparaît avec l'objet.
 - Un boost que le joueur a déjà **en plus fort**, ou aussi fort pour au moins aussi longtemps, reste sur place pour un autre. Le joueur le lit une fois (`pickup.already-better` de `messages.yml`). Le même niveau avec moins de temps restant est pris : il rafraîchit la durée.
-
+- Il faut être en survie ou en aventure pour le prendre ; un membre du staff invisible ne le prend pas.
 
 ## Commandes
 
@@ -36,7 +36,7 @@ Commande `/shitemsboosts`. Chaque sous-commande a sa permission, `shitemsboosts.
 | `/shitemsboosts remove <id>` | `/shib remove <id>` | Supprime un point d'apparition et le boost posé dessus. Les autres points gardent leur numéro jusqu'au redémarrage. | `shitemsboosts.admin.remove` |
 | `/shitemsboosts list` | `/shib list` | Liste les points (cliquable pour se téléporter ou supprimer). | `shitemsboosts.admin.list` |
 | `/shitemsboosts tp <id>` | `/shib tp <id>` | Vous téléporte à un point. | `shitemsboosts.admin.tp` |
-| `/shitemsboosts forcecleanup [monde]` | `/shib forcecleanup [monde]` | Supprime les anciens items orphelins d'un monde. | `shitemsboosts.admin.forcecleanup` |
+| `/shitemsboosts forcecleanup [monde]` | `/shib forcecleanup [monde]` | Supprime d'un monde, à 3 blocs des points au plus, les items d'une ancienne version du plugin ; ceux des autres plugins ne sont pas touchés. | `shitemsboosts.admin.forcecleanup` |
 | `/shitemsboosts inspect` | `/shib inspect` | Affiche les infos de l'item le plus proche. | `shitemsboosts.admin.inspect` |
 | `/shitemsboosts reload` | `/shib reload` | Recharge `config.yml` et `messages.yml`, retire puis repose les boosts. | `shitemsboosts.admin.reload` |
 

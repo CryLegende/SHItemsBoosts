@@ -9,7 +9,8 @@
 #   /shitemsboosts remove <id>           Supprime un point d'apparition.
 #   /shitemsboosts list                  Liste les points (cliquable pour se téléporter ou supprimer).
 #   /shitemsboosts tp <id>               Vous téléporte à un point.
-#   /shitemsboosts forcecleanup [monde]  Supprime les anciens items orphelins du monde (le vôtre par défaut).
+#   /shitemsboosts forcecleanup [monde]  Supprime, près des points, les items d'une ancienne version du plugin (votre monde par
+#                                        défaut). Les objets flottants des autres plugins ne sont pas touchés.
 #   /shitemsboosts inspect               Affiche les infos de l'item le plus proche.
 #   /shitemsboosts reload                Recharge config.yml et messages.yml, retire les boosts posés puis les repose.
 #                                        locations.yml n'est pas relu : il est réécrit à chaque ajout ou retrait.

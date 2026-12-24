@@ -36,7 +36,7 @@ permissions:
     description: Se téléporter à un point d'apparition (/shitemsboosts tp).
     default: op
   shitemsboosts.admin.forcecleanup:
-    description: Supprimer les anciens items orphelins d'un monde (/shitemsboosts forcecleanup).
+    description: Supprimer d'un monde les items d'une ancienne version du plugin (/shitemsboosts forcecleanup).
     default: op
   shitemsboosts.admin.inspect:
     description: Afficher les infos de l'item le plus proche (/shitemsboosts inspect).
