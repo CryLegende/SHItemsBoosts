@@ -1,6 +1,6 @@
 # SHItemsBoosts - messages
 #
-# Variables entre %...% selon le message. Codes couleur &.
+# Variables entre %...% selon le message. Codes couleur &. Un texte vide ("") n'est pas envoyé.
 
 no-permission: "&7&l« &c&lSH &8&l» &7Vous n'avez pas la &cpermission &7de faire ça."
 # %subs% : les sous-commandes que l'expéditeur peut utiliser
@@ -8,7 +8,7 @@ usage: "&7&l« &e&lSH &8&l» &7Utilisation : &e/shitemsboosts &7<&e%subs%&7>."
 player-only: "&7&l« &c&lSH &8&l» &7Cette commande est réservée aux &cjoueurs&7."
 # %types% : types de boost chargés, %points% : points d'apparition
 reloaded: "&7&l« &a&lSH &8&l» &7Configuration &arechargée &7(&a%types% &7types de boost, &a%points% &7points d'apparition)."
-# %file% : fichier en erreur, %error% : première ligne de l'erreur
+# %file% : fichier en erreur, %error% : la ligne et ce qui ne va pas
 reload-failed: "&7&l« &c&lSH &8&l» &7Rechargement annulé, erreur dans &c%file% &7: &c%error%&7. L'ancienne configuration reste active."
 
 add:

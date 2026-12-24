@@ -25,6 +25,8 @@
 #   shitemsboosts.admin.inspect       inspect.
 #   shitemsboosts.admin.reload        reload.
 
+# Les options d'un son : l'identifiant du jeu (entity.player.levelup) ou son nom en capitales, ou none pour aucun son.
+
 settings:
   # Nombre maximum de boosts actifs en même temps sur la carte.
   max-concurrent-items: 50
@@ -38,13 +40,13 @@ settings:
   # Rayon de détection pour ramasser l'item (en blocs).
   pickup-radius: 2
   # Fait apparaître d'un coup tous les boosts possibles au démarrage et après un /shitemsboosts reload, au lieu
-  # d'un toutes les spawn-check-interval-seconds.
+  # d'un toutes les spawn-check-interval-seconds. Un point où il n'y a personne (terrain pas chargé) attend.
   startup-burst: true
 
 sound:
   # Faut-il jouer un son aux joueurs proches lorsqu'un nouvel item apparaît ?
   play-sound-on-spawn: true
-  # Le son joué lors de l'apparition. Liste des sons : https://hub.spigotmc.org/javadocs/spigot/org/bukkit/Sound.html
+  # Le son joué lors de l'apparition.
   spawn-sound: "ENTITY_EXPERIENCE_ORB_PICKUP"
   # Le volume du son d'apparition.
   spawn-sound-volume: 0.5
@@ -53,9 +55,6 @@ sound:
   # Le rayon (en blocs) dans lequel les joueurs entendront le son d'apparition.
   spawn-sound-radius: 25
 
-# --- Définition des boosts ---
-# Plus le poids est élevé, plus le boost est commun.
-# Exemple : un boost avec un poids de 50 a 5 fois plus de chance d'apparaître qu'un boost avec un poids de 10.
 # Le nom du boost, en petit, au-dessus de l'objet (dans la couleur de « display-name »).
 label:
   enabled: true
@@ -66,6 +65,16 @@ label:
   # Distance à laquelle un joueur le voit, en blocs
   distance: 12
 
+# Les boosts, un bloc chacun :
+#   item-type          Objet qui flotte (identifiant du jeu).
+#   display-name       Nom, avec ses couleurs.
+#   enchanted          L'objet brille.
+#   effect-type        Effet donné (identifiant du jeu : speed, strength, regeneration…).
+#   duration-seconds   Durée de l'effet, en secondes.
+#   amplifier          Niveau de l'effet, à partir de 0 : 0 = I, 1 = II, 2 = III.
+#   weight             Chances face aux autres : un poids de 50 apparaît 5 fois plus souvent qu'un poids de 10, 0 jamais.
+#   pickup-message     Message à celui qui le prend (%boost_name%, %duration%). Vide : aucun.
+#   pickup-sound       Son pour lui seul, avec son volume (-volume) et sa hauteur (-pitch).
 boosts:
   speed_boost:
     item-type: "SUGAR"
@@ -73,10 +82,9 @@ boosts:
     enchanted: true
     effect-type: "SPEED"
     duration-seconds: 5
-    amplifier: 1 # Niveau 2
-    weight: 40 # Commun
+    amplifier: 1
+    weight: 40
     pickup-message: "&7&l« &a&lSH &8&l» &fBoost reçu: &b%boost_name% &7(&b%duration%s&7)"
-    # Son joué au joueur qui active le boost
     pickup-sound: "ENTITY_EXPERIENCE_ORB_PICKUP"
     pickup-sound-volume: 0.35
     pickup-sound-pitch: 1.2
@@ -87,10 +95,9 @@ boosts:
     enchanted: false
     effect-type: "RESISTANCE"
     duration-seconds: 10
-    amplifier: 1 # Niveau 2
-    weight: 25 # Peu commun
+    amplifier: 1
+    weight: 25
     pickup-message: "&7&l« &a&lSH &8&l» &fBoost reçu: &7%boost_name% &7(&7%duration%s&7)"
-    # Son joué au joueur qui active le boost
     pickup-sound: "ENTITY_EXPERIENCE_ORB_PICKUP"
     pickup-sound-volume: 0.35
     pickup-sound-pitch: 1.2
@@ -101,10 +108,9 @@ boosts:
     enchanted: true
     effect-type: "REGENERATION"
     duration-seconds: 4
-    amplifier: 2 # Niveau 3
-    weight: 15 # Rare
+    amplifier: 2
+    weight: 15
     pickup-message: "&7&l« &a&lSH &8&l» &fBoost reçu: &d%boost_name% &7(&d%duration%s&7)"
-    # Son joué au joueur qui active le boost
     pickup-sound: "ENTITY_EXPERIENCE_ORB_PICKUP"
     pickup-sound-volume: 0.35
     pickup-sound-pitch: 1.2

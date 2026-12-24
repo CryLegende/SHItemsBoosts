@@ -8,7 +8,8 @@ description: Ajoute des boosts d'items dans une arène.
 commands:
   shitemsboosts:
     description: Administration des boosts d'items.
-    aliases: [shib]
+    aliases:
+      - shib
     usage: /<command> <add|remove|list|tp|forcecleanup|inspect|reload>
 
 permissions:

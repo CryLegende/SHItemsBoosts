@@ -1,14 +1,17 @@
 package org.Cry_Legende.sHItemsBoosts;
 
+import net.kyori.adventure.text.Component;
 import org.Cry_Legende.sHItemsBoosts.commands.SHIBCommand;
+import org.Cry_Legende.socle.Couleurs;
 import org.Cry_Legende.socle.FichierConfig;
 import org.Cry_Legende.socle.Socle;
-import org.bukkit.ChatColor;
+import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -16,7 +19,6 @@ import java.nio.charset.StandardCharsets;
 
 public final class SHItemsBoosts extends JavaPlugin {
 
-    private static SHItemsBoosts instance;
     private LocationManager locationManager;
     private ItemManager itemManager;
     private volatile YamlConfiguration config;
@@ -25,7 +27,6 @@ public final class SHItemsBoosts extends JavaPlugin {
     @Override
     public void onEnable() {
         Socle.demarrer(this);
-        instance = this;
 
         // Chargement de la configuration : les options nouvelles du jar sont ajoutées aux fichiers du serveur
         loadConfigAtStartup();
@@ -53,7 +54,6 @@ public final class SHItemsBoosts extends JavaPlugin {
         command.setTabCompleter(executor);
 
         getServer().getPluginManager().registerEvents(new ChunkListener(this, this.itemManager), this);
-
     }
 
     @Override
@@ -62,26 +62,24 @@ public final class SHItemsBoosts extends JavaPlugin {
         if (itemManager != null) {
             itemManager.cleanup();
         }
-
     }
 
     /**
-     * Relit config.yml et messages.yml. Si l'un des deux a une erreur de syntaxe, rien n'est appliqué (ni la config,
-     * ni les boosts posés) : renvoie le fichier et la première ligne de l'erreur. Renvoie null quand tout est rechargé.
-     * locations.yml (les points d'apparition) n'est pas relu : la mémoire fait foi, chaque ajout ou retrait l'écrit.
+     * Relit config.yml et messages.yml. Si l'un des deux est illisible, rien n'est appliqué (ni la config, ni les boosts posés) :
+     * renvoie le fichier et ce qui ne va pas. Renvoie null quand tout est rechargé. locations.yml (les points d'apparition) n'est
+     * pas relu : la mémoire fait foi, chaque ajout ou retrait l'écrit.
      */
     public String[] reloadPlugin() {
         YamlConfiguration newConfig;
+        YamlConfiguration newMessages;
+        String file = "config.yml";
         try {
             newConfig = readConfig();
-        } catch (IOException | InvalidConfigurationException e) {
-            return new String[]{"config.yml", firstLine(e).replaceFirst("^config\\.yml : ", "")};
-        }
-        YamlConfiguration newMessages;
-        try {
+            file = "messages.yml";
             newMessages = readMessages();
         } catch (IOException | InvalidConfigurationException e) {
-            return new String[]{"messages.yml", firstLine(e).replaceFirst("^messages\\.yml : ", "")};
+            // le message donne déjà le nom du fichier : la cause seule, sans lui
+            return new String[]{file, e.getCause() instanceof InvalidConfigurationException c ? c.getMessage() : String.valueOf(e.getMessage())};
         }
 
         // Retire les boosts posés, applique la nouvelle configuration puis repose les boosts
@@ -107,7 +105,7 @@ public final class SHItemsBoosts extends JavaPlugin {
             config = readConfig();
         } catch (IOException | InvalidConfigurationException e) {
             // Fichier laissé tel quel : réglages du jar, aucun boost tant qu'il n'est pas corrigé
-            getLogger().warning("config.yml illisible, réglages par défaut et aucun boost : " + firstLine(e));
+            getLogger().severe(e.getMessage() + ". Réglages du jar et aucun boost en attendant.");
             config = new YamlConfiguration();
             config.setDefaults(jarFile("config.yml"));
         }
@@ -124,7 +122,7 @@ public final class SHItemsBoosts extends JavaPlugin {
         try {
             messages = readMessages();
         } catch (IOException | InvalidConfigurationException e) {
-            getLogger().warning("messages.yml illisible, textes par défaut utilisés : " + firstLine(e));
+            getLogger().severe(e.getMessage() + ". Les textes du jar s'appliquent en attendant.");
             messages = jarFile("messages.yml");
         }
     }
@@ -145,26 +143,27 @@ public final class SHItemsBoosts extends JavaPlugin {
         return FichierConfig.charger(this, "messages.yml");
     }
 
-    private static String firstLine(Exception e) {
-        String text = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-        int end = text.indexOf('\n');
-        return (end < 0 ? text : text.substring(0, end)).trim();
+    /** Un texte de messages.yml tel qu'écrit, à glisser dans un autre ; vide s'il n'existe pas. */
+    public String text(String key) {
+        String text = messages.getString(key);
+        return text == null ? "" : text;
     }
 
-    /** Texte de messages.yml avec ses variables remplacées (paires %clé% / valeur) et ses codes couleur &. */
-    public String message(String key, String... replacements) {
-        String text = messages.getString(key);
-        if (text == null) {
-            text = "";
-        }
+    /** Un texte de messages.yml en composant, ses variables remplacées (paires %clé% / valeur). */
+    public Component message(String key, String... replacements) {
+        String text = text(key);
         for (int i = 0; i + 1 < replacements.length; i += 2) {
             text = text.replace(replacements[i], replacements[i + 1]);
         }
-        return ChatColor.translateAlternateColorCodes('&', text);
+        return Couleurs.composant(text);
     }
 
-    public static SHItemsBoosts getInstance() {
-        return instance;
+    /** Envoie un texte de messages.yml ; un texte vidé n'est pas envoyé. */
+    public void send(CommandSender to, String key, String... replacements) {
+        Component message = message(key, replacements);
+        if (!message.equals(Component.empty())) {
+            to.sendMessage(message);
+        }
     }
 
     public LocationManager getLocationManager() {
