@@ -23,7 +23,7 @@ public class LocationManager {
     private final File locationsFile;
 
     private final Map<Integer, Location> spawnLocations = new ConcurrentSkipListMap<>();
-    // Points dont le monde n'est pas encore chargé (PhantomWorlds) : gardés tels quels et réécrits à chaque sauvegarde.
+    // Points dont le monde n'est pas encore chargé : gardés tels quels et réécrits à chaque sauvegarde.
     private final List<Map<?, ?>> pendingLocations = new ArrayList<>();
     private int nextId = 1;
 

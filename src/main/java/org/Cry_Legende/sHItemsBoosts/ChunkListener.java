@@ -47,7 +47,7 @@ public class ChunkListener implements Listener {
         itemManager.forget(event.getPlayer().getUniqueId());
     }
 
-    // Un monde chargé après le démarrage (PhantomWorlds) : les points qui l'attendaient deviennent utilisables.
+    // Un monde chargé après le démarrage : les points qui l'attendaient deviennent utilisables.
     @EventHandler
     public void onWorldLoad(WorldLoadEvent event) {
         plugin.getLocationManager().resolvePending();
