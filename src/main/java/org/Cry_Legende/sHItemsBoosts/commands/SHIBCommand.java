@@ -157,8 +157,10 @@ public class SHIBCommand implements CommandExecutor, TabCompleter {
         }
         try {
             int id = Integer.parseInt(args[1]);
-            if (plugin.getLocationManager().removeLocation(id)) {
-                sender.sendMessage(plugin.message("remove.done", "%id%", String.valueOf(id)));
+            Location removed = plugin.getLocationManager().removeLocation(id);
+            if (removed != null) {
+                plugin.getItemManager().removeAt(removed);
+                plugin.send(sender, "remove.done", "%id%", String.valueOf(id));
             } else {
                 sender.sendMessage(plugin.message("remove.unknown", "%id%", String.valueOf(id)));
             }

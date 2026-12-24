@@ -33,7 +33,7 @@ Commande `/shitemsboosts`. Chaque sous-commande a sa permission, `shitemsboosts.
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
 | `/shitemsboosts add` | `/shib add` | Ajoute un point d'apparition à votre position. | `shitemsboosts.admin.add` |
-| `/shitemsboosts remove <id>` | `/shib remove <id>` | Supprime un point d'apparition. | `shitemsboosts.admin.remove` |
+| `/shitemsboosts remove <id>` | `/shib remove <id>` | Supprime un point d'apparition et le boost posé dessus. Les autres points gardent leur numéro jusqu'au redémarrage. | `shitemsboosts.admin.remove` |
 | `/shitemsboosts list` | `/shib list` | Liste les points (cliquable pour se téléporter ou supprimer). | `shitemsboosts.admin.list` |
 | `/shitemsboosts tp <id>` | `/shib tp <id>` | Vous téléporte à un point. | `shitemsboosts.admin.tp` |
 | `/shitemsboosts forcecleanup [monde]` | `/shib forcecleanup [monde]` | Supprime les anciens items orphelins d'un monde. | `shitemsboosts.admin.forcecleanup` |

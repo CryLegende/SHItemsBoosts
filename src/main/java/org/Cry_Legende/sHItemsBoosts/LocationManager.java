@@ -1,33 +1,35 @@
 package org.Cry_Legende.sHItemsBoosts;
 
+import org.Cry_Legende.socle.FichierYaml;
 import org.bukkit.Location;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.yaml.snakeyaml.Yaml;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.logging.Level;
-import java.util.stream.Collectors;
+import java.util.logging.Logger;
 
+/**
+ * Les points d'apparition (locations.yml), numérotés dans l'ordre du fichier. Un numéro garde son point jusqu'au redémarrage : dans
+ * la liste affichée dans le chat, un second clic sur « supprimer » ne vise jamais un autre point.
+ */
 public class LocationManager {
 
-    private final SHItemsBoosts plugin;
+    private final Logger logger;
     private final File locationsFile;
 
-    private final Map<Integer, Location> spawnLocations = new ConcurrentHashMap<>();
+    private final Map<Integer, Location> spawnLocations = new ConcurrentSkipListMap<>();
     // Points dont le monde n'est pas encore chargé (PhantomWorlds) : gardés tels quels et réécrits à chaque sauvegarde.
     private final List<Map<?, ?>> pendingLocations = new ArrayList<>();
     private int nextId = 1;
 
-    public LocationManager(SHItemsBoosts plugin) {
-        this.plugin = plugin;
-        this.locationsFile = new File(plugin.getDataFolder(), "locations.yml");
+    LocationManager(File locationsFile, Logger logger) {
+        this.locationsFile = locationsFile;
+        this.logger = logger;
     }
 
     public void loadLocations() {
@@ -37,25 +39,22 @@ public class LocationManager {
         // Lecture brute : la désérialisation Bukkit rendrait null (et la sauvegarde suivante effacerait) les points d'un monde pas encore chargé.
         List<?> rawList = null;
         if (locationsFile.exists()) {
-            try (Reader reader = Files.newBufferedReader(locationsFile.toPath(), StandardCharsets.UTF_8)) {
-                Object root = new Yaml().load(reader);
-                if (root instanceof Map<?, ?> map && map.get("locations") instanceof List<?> list) {
-                    rawList = list;
-                }
-            } catch (Exception e) {
-                plugin.getLogger().log(Level.SEVERE, "Impossible de lire le fichier locations.yml", e);
+            try {
+                rawList = FichierYaml.lire(locationsFile.getName(), Files.readString(locationsFile.toPath())).get("locations") instanceof List<?> list ? list : null;
+            } catch (IOException e) {
                 // la prochaine sauvegarde réécrirait un fichier vide : on en garde une copie
+                logger.severe(e.getMessage() + ". Une copie est gardée sous le nom locations.yml.illisible, à corriger puis à remettre serveur éteint.");
                 try {
-                    Files.copy(locationsFile.toPath(), new File(plugin.getDataFolder(), "locations.yml.illisible").toPath(),
+                    Files.copy(locationsFile.toPath(), locationsFile.toPath().resolveSibling("locations.yml.illisible"),
                         StandardCopyOption.REPLACE_EXISTING);
                 } catch (IOException copyError) {
-                    plugin.getLogger().log(Level.SEVERE, "Copie de locations.yml impossible", copyError);
+                    logger.log(Level.SEVERE, "Copie de locations.yml impossible", copyError);
                 }
             }
         }
         if (rawList == null) {
             nextId = 1;
-            plugin.getLogger().info("Aucun point d'apparition trouvé. Le fichier est peut-être vide ou nouveau.");
+            logger.info("Aucun point d'apparition : /shitemsboosts add en pose un.");
             return;
         }
 
@@ -70,9 +69,9 @@ public class LocationManager {
             }
         }
         nextId = currentId;
-        plugin.getLogger().info((nextId - 1) + " points d'apparition chargés.");
+        logger.info((nextId - 1) + " points d'apparition chargés.");
         if (!pendingLocations.isEmpty()) {
-            plugin.getLogger().info(pendingLocations.size() + " points d'apparition en attente du chargement de leur monde.");
+            logger.info(pendingLocations.size() + " points d'apparition en attente du chargement de leur monde.");
         }
     }
 
@@ -99,7 +98,7 @@ public class LocationManager {
             }
         }
         if (resolved > 0) {
-            plugin.getLogger().info(resolved + " points d'apparition retrouvés après le chargement de leur monde.");
+            logger.info(resolved + " points d'apparition retrouvés après le chargement de leur monde.");
         }
     }
 
@@ -112,7 +111,7 @@ public class LocationManager {
         try {
             locationsConfig.save(locationsFile);
         } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "Impossible de sauvegarder le fichier locations.yml", e);
+            logger.log(Level.SEVERE, "Impossible de sauvegarder le fichier locations.yml", e);
         }
     }
 
@@ -123,46 +122,21 @@ public class LocationManager {
         return newId;
     }
 
-    public boolean removeLocation(int id) {
-        if (spawnLocations.containsKey(id)) {
-            spawnLocations.remove(id);
-            reindexLocations(); // Réindexer pour ne pas avoir de "trous" dans les IDs
+    /** @return le point retiré, ou null si ce numéro n'existe pas */
+    public Location removeLocation(int id) {
+        Location removed = spawnLocations.remove(id);
+        if (removed != null) {
             saveLocations();
-            return true;
         }
-        return false;
-    }
-
-    private void reindexLocations() {
-        Map<Integer, Location> reindexedMap = new ConcurrentHashMap<>();
-        int currentId = 1;
-
-        // Trier les locations restantes assure une réindexation cohérente et prédictible
-        List<Location> sortedLocations = spawnLocations.values().stream()
-            .sorted(Comparator.comparing(LocationManager::worldName)
-                .thenComparing(Location::getX)
-                .thenComparing(Location::getY)
-                .thenComparing(Location::getZ))
-            .collect(Collectors.toList());
-
-        for (Location loc : sortedLocations) {
-            reindexedMap.put(currentId++, loc);
-        }
-
-        spawnLocations.clear();
-        spawnLocations.putAll(reindexedMap);
-        nextId = currentId;
-    }
-
-    private static String worldName(Location loc) {
-        return loc.isWorldLoaded() ? loc.getWorld().getName() : "";
+        return removed;
     }
 
     public Location getLocation(int id) {
         return spawnLocations.get(id);
     }
 
+    /** Copie des points, par numéro. */
     public Map<Integer, Location> getSpawnLocations() {
-        return new HashMap<>(spawnLocations);
+        return new TreeMap<>(spawnLocations);
     }
 }

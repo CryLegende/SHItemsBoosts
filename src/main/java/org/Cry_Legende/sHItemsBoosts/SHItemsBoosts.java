@@ -32,7 +32,7 @@ public final class SHItemsBoosts extends JavaPlugin {
         loadMessagesAtStartup();
 
         // Initialisation des gestionnaires
-        this.locationManager = new LocationManager(this);
+        this.locationManager = new LocationManager(new File(getDataFolder(), "locations.yml"), getLogger());
         this.itemManager = new ItemManager(this);
 
         itemManager.cleanupOrphanedItems();
