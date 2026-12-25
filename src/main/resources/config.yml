@@ -60,8 +60,8 @@ label:
   enabled: true
   # Taille du texte : 1 = celle d'un hologramme ordinaire
   scale: 0.5
-  # Hauteur au-dessus de l'objet, en blocs
-  height: 0.55
+  # Hauteur au-dessus de l'objet, en blocs. L'objet monte et descend : son haut arrive à 0.76 au plus
+  height: 0.8
   # Distance à laquelle un joueur le voit, en blocs
   distance: 12
 
